@@ -47,7 +47,7 @@ spec:
         - name: media
           # Newest main-* tag from the latest successful Deploy QA run (Flux keeps it
           # current afterwards).
-          image: ghcr.io/infotropy-iq/infotropyiq-media:main-20261204065806-38c632d # {"$imagepolicy": "infotropyiq:infotropyiq-media-qa"}
+          image: ghcr.io/infotropy-iq/infotropyiq-media:main-20261204080655-8e3c7fa # {"$imagepolicy": "infotropyiq:infotropyiq-media-qa"}
           ports:
             - name: http
               containerPort: 8080
