@@ -1,0 +1,84 @@
+# Daily refresh of upcoming sneaker releases. Runs headless Chromium, so it is kept
+# out of shoetracker-server and tightly bounded.
+#
+# Run it by hand:
+#   kubectl -n shoetracker create job --from=cronjob/releases-scraper releases-scraper-manual
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: releases-scraper
+  namespace: shoetracker
+spec:
+  schedule: "45 10 * * *"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # Never retry: a missed day is harmless, a crash loop is not.
+      backoffLimit: 0
+      # Backstop for the scraper's own 4 minute deadline, plus time to pull the image.
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels:
+            app: releases-scraper
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          affinity:
+            nodeAffinity:
+              # Keep browser disk I/O off the node with the slowest disk.
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: NotIn
+                        values: ["k3s3"]
+              # Prefer the least loaded node.
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: In
+                        values: ["k3s2"]
+          containers:
+            - name: releases-scraper
+              image: 192.168.1.11:5000/shoetracker-releases-scraper:latest
+              imagePullPolicy: Always
+              env:
+                # The job needs no other server secrets.
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: shoetracker-server-secret
+                      key: DATABASE_URL
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: "250m"
+                  memory: "512Mi"
+                limits:
+                  cpu: "1"
+                  memory: "1536Mi"
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 1Gi

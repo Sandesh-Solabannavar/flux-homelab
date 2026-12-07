@@ -4,3 +4,4 @@ namespace: shoetracker
 resources:
   - namespace.yaml
   - deployment.yaml
+  - cronjob-releases-scraper.yaml
