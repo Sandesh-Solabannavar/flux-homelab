@@ -1,0 +1,19 @@
+# InfotropyIQ design prototype (prototype.infotropyiq.com). Its own Kustomization,
+# like QA, so a failed rollout never marks the shared apps Kustomization unhealthy.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: infotropyiq-prototype
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  retryInterval: 1m0s
+  dependsOn:
+    - name: infra-configs
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  path: ./apps/production/infotropyIQ-prototype
+  prune: true
+  wait: true
+  timeout: 5m0s

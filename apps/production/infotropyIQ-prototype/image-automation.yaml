@@ -1,0 +1,60 @@
+# The app repository's "Deploy prototype" workflow pushes
+#   ghcr.io/infotropy-iq/infotropyiq-prototype:proto-<UTC yyyymmddHHMMSS>-<short sha>
+# whenever deploy/prototype/ changes on main. Flux picks the newest timestamp,
+# rewrites the tag in apps/base/infotropyIQ-prototype/ and commits it to main.
+# The flux-image-updates GitRepository is in apps/production/infotropyIQ/.
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageRepository
+metadata:
+  name: infotropyiq-prototype
+  namespace: infotropyiq
+spec:
+  image: ghcr.io/infotropy-iq/infotropyiq-prototype
+  interval: 1m0s
+  secretRef:
+    name: ghcr-pull
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImagePolicy
+metadata:
+  name: infotropyiq-prototype
+  namespace: infotropyiq
+spec:
+  imageRepositoryRef:
+    name: infotropyiq-prototype
+  filterTags:
+    pattern: '^proto-(?P<ts>[0-9]{14})-[0-9a-f]{7}$'
+    extract: '$ts'
+  policy:
+    numerical:
+      order: asc
+---
+apiVersion: image.toolkit.fluxcd.io/v1
+kind: ImageUpdateAutomation
+metadata:
+  name: infotropyiq-prototype
+  namespace: infotropyiq
+spec:
+  interval: 1m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-image-updates
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        name: fluxcdbot
+        email: fluxcdbot@users.noreply.github.com
+      messageTemplate: |-
+        deploy(infotropyiq): prototype image
+
+        {{ range .Changed.Changes -}}
+        - {{ .OldValue }} -> {{ .NewValue }}
+        {{ end -}}
+    push:
+      branch: main
+  update:
+    path: ./apps/base/infotropyIQ-prototype
+    strategy: Setters

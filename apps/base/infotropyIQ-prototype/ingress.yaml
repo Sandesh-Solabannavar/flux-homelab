@@ -1,0 +1,62 @@
+# prototype.infotropyiq.com is a DNS-only record for 192.168.1.81 (Traefik), like
+# qa.infotropyiq.com, so the prototype is reachable from the LAN only.
+# cert-manager's ingress-shim issues the certificate into infotropyiq-prototype-tls.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: infotropyiq-prototype
+  namespace: infotropyiq
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - prototype.infotropyiq.com
+      secretName: infotropyiq-prototype-tls
+  rules:
+    - host: prototype.infotropyiq.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: infotropyiq-prototype
+                port:
+                  number: 80
+---
+# Traefik's web entrypoint has no global redirect, so plain HTTP is redirected here,
+# as for QA. Its own Middleware, so this Kustomization never depends on QA's.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: prototype-redirect-https
+  namespace: infotropyiq
+spec:
+  redirectScheme:
+    scheme: https
+    permanent: true
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: infotropyiq-prototype-http
+  namespace: infotropyiq
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web
+    traefik.ingress.kubernetes.io/router.middlewares: infotropyiq-prototype-redirect-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: prototype.infotropyiq.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: infotropyiq-prototype
+                port:
+                  number: 80

@@ -1,0 +1,52 @@
+# InfotropyIQ UI 2026 design prototype: static HTML, CSS and JS served by nginx.
+# No API, no database, no secrets; every screen runs on synthetic data in the browser.
+# The app repository's "Deploy prototype" workflow pushes a proto-* tag whenever
+# deploy/prototype/ changes on main; Flux image automation rewrites the tag below;
+# see apps/production/infotropyIQ-prototype/image-automation.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: infotropyiq-prototype
+  namespace: infotropyiq
+  labels:
+    app: infotropyiq-prototype
+spec:
+  replicas: 1
+  progressDeadlineSeconds: 600
+  revisionHistoryLimit: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: infotropyiq-prototype
+  template:
+    metadata:
+      labels:
+        app: infotropyiq-prototype
+        policy-type: "app"
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull
+      containers:
+        - name: web
+          # Before the first proto-* tag exists, replace PLACEHOLDER with it (Deploy prototype's
+          # run summary names it); after that Flux keeps it current.
+          image: ghcr.io/infotropy-iq/infotropyiq-prototype:PLACEHOLDER # {"$imagepolicy": "infotropyiq:infotropyiq-prototype"}
+          ports:
+            - name: http
+              containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /index.html
+              port: 80
+            periodSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: "10m"
+              memory: "32Mi"
+            limits:
+              memory: "64Mi"
