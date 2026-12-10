@@ -52,7 +52,7 @@ spec:
       initContainers:
         # The migrator takes a PostgreSQL advisory lock.
         - name: migrate
-          image: ghcr.io/infotropy-iq/infotropyiq-migrate:main-20261210164717-b085238 # {"$imagepolicy": "infotropyiq:infotropyiq-migrate-qa"}
+          image: ghcr.io/infotropy-iq/infotropyiq-migrate:main-20261210173157-bed3b79 # {"$imagepolicy": "infotropyiq:infotropyiq-migrate-qa"}
           env:
             - name: DATABASE_URL
               valueFrom:
