@@ -34,7 +34,7 @@ spec:
         - name: web
           # Before the first proto-* tag exists, replace PLACEHOLDER with it (Deploy prototype's
           # run summary names it); after that Flux keeps it current.
-          image: ghcr.io/infotropy-iq/infotropyiq-prototype:proto-20261210063741-9c6c17d # {"$imagepolicy": "infotropyiq:infotropyiq-prototype"}
+          image: ghcr.io/infotropy-iq/infotropyiq-prototype:proto-20261212065837-4ba8dd7 # {"$imagepolicy": "infotropyiq:infotropyiq-prototype"}
           ports:
             - name: http
               containerPort: 80
