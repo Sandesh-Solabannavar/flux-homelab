@@ -66,7 +66,7 @@ spec:
               memory: "512Mi"
       containers:
         - name: front-door
-          image: ghcr.io/infotropy-iq/infotropyiq-front-door:main-20261215193212-90e125e # {"$imagepolicy": "infotropyiq:infotropyiq-front-door-qa"}
+          image: ghcr.io/infotropy-iq/infotropyiq-front-door:main-20261216013043-e0aa65d # {"$imagepolicy": "infotropyiq:infotropyiq-front-door-qa"}
           ports:
             - name: http
               containerPort: 8787
